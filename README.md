@@ -4,6 +4,17 @@
 
 A TypeScript-based adaptor that bridges the Beckn Protocol with the Open Charge Point Interface (OCPI) standard, enabling seamless integration between Beckn network participants and OCPI-compliant charging station operators.
 
+## Architecture
+
+This repository is organized as a modular monorepo with separate npm packages:
+
+- **`@beckn/ocpi-adaptor-core`** - Core SDK with interfaces, types, and transformation utilities
+- **`@beckn/cache-redis`** - Redis cache store implementation
+- **`@beckn/log-clickhouse`** - ClickHouse log store implementation
+- **`@beckn/server`** - Express server factory
+
+Each package can be used independently or together. See [packages/README.md](./packages/README.md) for details on testing individual packages.
+
 ## Features
 
 - OCPI 2.2.1 compliant interface
@@ -46,6 +57,8 @@ A TypeScript-based adaptor that bridges the Beckn Protocol with the Open Charge 
    # or
    yarn install
    ```
+   
+   This will install dependencies for the root project and all packages in the `packages/` directory.
 
 3. Set up environment variables(optional):
    ```bash
@@ -140,6 +153,7 @@ beckn:
   protocol_server_url: https://protocol-server.example.com  # Beckn Protocol Server URL
 
 cache:
+  store: redis  # "redis" (default) or "noop"
   host: ${CACHE_HOST}     # Redis host (e.g. 127.0.0.1 locally, `redis` in Docker)
   port: ${CACHE_PORT}     # Redis port (typically 6379)
   password: ${REDIS_PASSWORD}   # Redis password (set in environment)
@@ -152,6 +166,9 @@ clickhouse:
   username: default    # ClickHouse username
   password: ""         # ClickHouse password (blank if not set)
   log_table: app_logs  # Table used to persist application logs
+
+logging:
+  store: noop  # "clickhouse" (persistent) or "noop" (in-memory no-op; default)
 
 # Application specific configuration
 app:
@@ -190,7 +207,8 @@ app:
 - `beckn.protocol_server_url`: Beckn Protocol Server URL
   - Example: `https://protocol.example.com`
 
-- `cache.host`: Redis host
+- `cache.store`: Selects the cache backend (`redis` by default, `noop` to disable persistence).
+- `cache.host`: Redis host (required when `cache.store` is `redis`)
   - Example: `127.0.0.1` (set to `redis` when running via docker compose)
 - `cache.port`: Redis port
   - Example: `6379`
@@ -204,6 +222,11 @@ app:
 - `clickhouse.username`: ClickHouse username (default `default`)
 - `clickhouse.password`: ClickHouse password
 - `clickhouse.log_table`: Table name for application logs (default `app_logs`)
+
+#### Logging
+- `logging.store`: Selects the log backend (`noop` by default).
+  - `clickhouse`: requires the `clickhouse.*` settings above (can also be set via the `LOG_STORE` env var).
+  - `noop`: disables persistent logging; ClickHouse settings may be omitted.
 
 
 #### Application Settings
@@ -225,12 +248,6 @@ You can provide environment variables in the config yaml file using the followin
 ```
 ${ENV_VARIABLE_NAME}
 ```
-
-## Data Models and Beckn Mappings
-
-The data models andbeckn mappings are detailed in the [model.md](./ref_docs/model.md) file.
-
-![ocpi_db](./ref_docs/ocpi_db.png)
 
 ## Usage
 
@@ -254,11 +271,53 @@ npm run build
 npm start
 ```
 
-Run discovery service:
+### Testing Individual Packages
+
+You can test each package independently:
+
 ```bash
-npm run discovery
+# Test all packages
+npm run test:packages
+
+# Test individual packages
+npm run test:core              # Test core package (no external dependencies)
+npm run test:cache-redis       # Test Redis cache (requires Redis)
+npm run test:log-clickhouse    # Test ClickHouse log (requires ClickHouse)
+npm run test:server            # Test Express server
 ```
-This can be scheduled to run at regular intervals using a task scheduler like cron.
+
+See [packages/README.md](./packages/README.md) for detailed testing instructions.
+
+## Package Development
+
+### Generating Zod Types
+
+The repository uses OpenAPI specifications to generate Zod schemas for type validation:
+
+```bash
+# Generate all Zod types
+npm run generate:zod
+
+# Generate specific versions
+npm run generate:zod:v1        # Generate Beckn v1 types
+npm run generate:zod:v2        # Generate Beckn v2 types
+npm run generate:zod:attributes # Generate attribute schemas
+```
+
+### Publishing Packages
+
+Packages can be published individually or all at once:
+
+```bash
+# Publish all packages
+npm run publish:all
+
+# Publish individual packages
+npm run publish:core
+npm run publish:cache-redis
+npm run publish:log-clickhouse
+npm run publish:server
+```
 
 ## Contributing
 

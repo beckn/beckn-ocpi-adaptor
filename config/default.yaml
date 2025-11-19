@@ -12,7 +12,7 @@ ocpi:
 
 # Beckn Protocol Configuration
 beckn:
-  version: "2.0" # Supported versions: "1.0", "2.0"
+  version: "1.0" # Supported versions: "1.0", "2.0"
   bpp_id: ${BPP_ID}
   bpp_uri: ${BPP_URI}
   protocol_server_url: ${PROTOCOL_SERVER_URL}
@@ -24,7 +24,7 @@ app:
     standard_session_kwh: 1      # Assumed standard session of 1 kWh
     share_location_details: false  # Whether to share location details on discovery
   initialization:
-    refresh_ocpi_cache_on_startup: false
+    refresh_ocpi_cache_on_startup: true
     use_cache: true
   defaults:
     item_name: 'EV Charger'
@@ -34,6 +34,7 @@ app:
         percentage: 30
 
 cache:
+  store: redis
   host: ${CACHE_HOST}
   port: ${CACHE_PORT}
   password: ${REDIS_PASSWORD}
@@ -46,3 +47,6 @@ clickhouse: # for logging
   username: default
   password: ${CLICKHOUSE_PASSWORD}
   log_table: app_logs
+
+logging:
+  store: noop # Supported values: "clickhouse", "noop"

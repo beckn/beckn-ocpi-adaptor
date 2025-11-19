@@ -1,6 +1,9 @@
 import { Router } from 'express';
-import { fetchLogs } from '../logging/log.service';
+import type { createLogService } from '@beckn/ocpi-adaptor-core';
 
+type LogServiceType = ReturnType<typeof createLogService> | null;
+
+export const createLogsRouter = (logService: LogServiceType) => {
 const router = Router();
 
 router.get('/', async (req, res) => {
@@ -22,7 +25,16 @@ router.get('/', async (req, res) => {
 
         const limitNumber = limit ? Number(limit) : undefined;
 
-        const result = await fetchLogs({
+        if (!logService) {
+            res.json({
+                status: 'success',
+                count: 0,
+                data: []
+            });
+            return;
+        }
+
+        const result = await logService.fetchLogs({
             transaction_id: transaction_id as string | undefined,
             message_id: message_id as string | undefined,
             bap_id: bap_id as string | undefined,
@@ -50,4 +62,5 @@ router.get('/', async (req, res) => {
     }
 });
 
-export default router;
+    return router;
+};

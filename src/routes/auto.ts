@@ -1,9 +1,16 @@
 import { Request, Response, Router } from 'express';
-import { searchHandler } from './search';
-import { selectHandler } from './select';
-import { initHandler } from './init';
+import { createSearchHandler } from './search';
+import { createSelectHandler } from './select';
+import { createInitHandler } from './init';
+import type { createLogService } from '@beckn/ocpi-adaptor-core';
 
+type LogServiceType = ReturnType<typeof createLogService> | null;
+
+export const createAutoRouter = (logService: LogServiceType) => {
 const router = Router();
+    const searchHandler = createSearchHandler(logService);
+    const selectHandler = createSelectHandler(logService);
+    const initHandler = createInitHandler(logService);
 
 //POST /auto
 router.post('/', async (req: Request, res: Response) => {
@@ -29,4 +36,5 @@ router.post('/', async (req: Request, res: Response) => {
     }
 });
 
-export default router;
+    return router;
+};
